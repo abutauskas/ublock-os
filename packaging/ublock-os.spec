@@ -33,7 +33,7 @@ install -D -m0644 %{SOURCE1} %{buildroot}%{_libdir}/ublock-os/osblocker.py
 install -D -m0644 %{SOURCE2} %{buildroot}%{_datadir}/applications/com.github.abutauskas.ublockos.desktop
 install -D -m0644 %{SOURCE3} %{buildroot}%{_datadir}/metainfo/com.github.abutauskas.ublockos.metainfo.xml
 install -D -m0644 %{SOURCE4} %{buildroot}%{_datadir}/icons/hicolor/512x512/apps/com.github.abutauskas.ublockos.png
-install -D -m0644 %{SOURCE5} %{buildroot}%{_unitdir}/ublock-os.service
+install -D -m0644 %{SOURCE5} %{buildroot}/usr/lib/systemd/system/ublock-os.service
 install -D -m0644 %{SOURCE6} %{buildroot}%{_docdir}/ublock-os/README.md
 install -D -m0644 %{SOURCE7} %{buildroot}%{_docdir}/ublock-os/copyright
 
@@ -43,7 +43,7 @@ install -D -m0644 %{SOURCE7} %{buildroot}%{_docdir}/ublock-os/copyright
 %{_datadir}/applications/com.github.abutauskas.ublockos.desktop
 %{_datadir}/metainfo/com.github.abutauskas.ublockos.metainfo.xml
 %{_datadir}/icons/hicolor/512x512/apps/com.github.abutauskas.ublockos.png
-%{_unitdir}/ublock-os.service
+/usr/lib/systemd/system/ublock-os.service
 %{_docdir}/ublock-os/README.md
 %{_docdir}/ublock-os/copyright
 

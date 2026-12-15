@@ -14,6 +14,8 @@ forwarding your normal DNS queries upstream.
 ## Downloads
 - `ublock-os-rust`: Linux x86_64 binary (497 KB, zero dependencies)
 - `ublock-os_1.0.0_amd64.deb`: Linux package (binary, desktop entry, icon, systemd unit)
+- `ublock-os-1.0.0-1.x86_64.rpm`: Fedora/RHEL package, same contents
+- `ublock-os_1.0.0_x86_64.flatpak`: Flatpak bundle (`flatpak install --user ublock-os_1.0.0_x86_64.flatpak`)
 - `ublock-os.pyz`: Python edition (stdlib only, no pip installs): `python3 ublock-os.pyz compile`
 - `ublock-os-macos.zip`: macOS `.app` bundle (unzip, then open "uBlock OS.app")
 - `install-windows.ps1`: friendly Windows installer (PowerShell, normal user is fine)
