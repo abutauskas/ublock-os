@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="uBlock OS logo">
+  <title>uBlock OS</title>
+  <defs>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E6342C"/>
+      <stop offset="1" stop-color="#A80016"/>
+    </linearGradient>
+  </defs>
+  <path d="M256 14 L452 82 V252 C452 374 366 458 256 498 C146 458 60 374 60 252 V82 Z"
+        fill="url(#shield)" stroke="#7F000F" stroke-width="6" stroke-linejoin="round"/>
+  <ellipse cx="190" cy="140" rx="120" ry="70" fill="#FFFFFF" opacity="0.08"/>
+  <path d="M168 150 V298 C168 348 204 376 256 376 C308 376 344 348 344 298 V150"
+        fill="none" stroke="#FFFFFF" stroke-width="56" stroke-linecap="butt" stroke-linejoin="round"/>
+</svg>

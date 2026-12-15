@@ -1,0 +1,6 @@
+[submodule "vendor/uBlock-Origin"]
+	path = vendor/uBlock-Origin
+	url = https://github.com/gorhill/uBlock.git
+[submodule "vendor/uAssets"]
+	path = vendor/uAssets
+	url = https://github.com/uBlockOrigin/uAssets.git

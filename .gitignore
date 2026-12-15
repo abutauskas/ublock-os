@@ -1,0 +1,6 @@
+rust/target/
+dist/
+__pycache__/
+*.pyc
+hosts.blocked
+.DS_Store

@@ -1,0 +1,20 @@
+[package]
+name = "ublock-os-rust"
+version = "1.0.0"
+edition = "2021"
+description = "OS-wide ad/tracker blocker using uBlock Origin filter lists (DNS sinkhole + hosts mode). Zero runtime dependencies."
+license = "GPL-3.0-or-later"
+
+[[bin]]
+name = "ublock-os-rust"
+path = "src/main.rs"
+
+# Tuned for a small, fast-starting binary. No external crates at all:
+# fetching (only when lists are not cached) shells out to curl, which ships
+# with Windows 10+, macOS and every mainstream Linux.
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
