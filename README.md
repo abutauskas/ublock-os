@@ -1,14 +1,14 @@
 <p align="center"><img src="assets/logo.svg" width="160" alt="uBlock OS logo"></p>
 
-# uBlock OS — OS-wide ad & tracker blocking
+# uBlock OS: OS-wide ad & tracker blocking
 
-**It's a fork of UBlock Origin** — extended beyond the browser to the whole operating system.
+**It's a fork of UBlock Origin**, extended beyond the browser to the whole operating system.
 Upstream UBlock Origin and its uAssets filter lists are included as git submodules
 (`vendor/uBlock-Origin`, `vendor/uAssets`); on top of them this project adds a cross-platform
 DNS-sinkhole/hosts blocker for Windows, macOS and Linux, so ads/trackers are blocked for
 browsers *and* every other app (games, launchers, system telemetry, …).
 
-*Unofficial community fork — not affiliated with or endorsed by the UBlock Origin project.
+*Unofficial community fork: not affiliated with or endorsed by the UBlock Origin project.
 Please report blockers for this app here; upstream extension issues belong upstream.*
 
 ```
@@ -21,7 +21,7 @@ any app ──DNS query──▶ OS resolver ──▶ 127.0.0.1 ublock-os DNS s
 
 Vendored in this folder: `vendor/uBlock-Origin` (the extension repo, GPL-3.0) and
 `vendor/uAssets` (uBlock Origin's filter lists). At compile time both editions also use
-EasyList, EasyPrivacy and Peter Lowe's list — the same default subscriptions uBlock Origin uses.
+EasyList, EasyPrivacy and Peter Lowe's list: the same default subscriptions uBlock Origin uses.
 
 | | Rust edition (`rust/`) | Python edition (`osblocker.py`) |
 |---|---|---|
@@ -74,7 +74,7 @@ python3 osblocker.py gui                 # small Tkinter window, where available
 ```
 
 ### Run at boot (so DNS point-and-stay works)
-Templates in `packaging/`: `ublock-os.service` (systemd, Linux — install to `/etc/systemd/system/`
+Templates in `packaging/`: `ublock-os.service` (systemd, Linux: install to `/etc/systemd/system/`
 and `systemctl enable --now ublock-os`), `com.ublockos.plist` (`/Library/LaunchDaemons/`, macOS),
 `windows-install-task.bat` (elevated ONSTART task, Windows).
 
@@ -92,20 +92,28 @@ dig @127.0.0.1 example.com     A +short   # -> real IPs (forwarded)
 
 ## Updating lists
 Re-run `compile` any time (EasyList-family lists refresh from their public URLs via curl/urllib;
-uAssets lists come from your vendored clone — `git -C vendor/uAssets pull` to refresh those).
+uAssets lists come from your vendored clone: `git -C vendor/uAssets pull` to refresh those).
 State lives in `~/.ublock-os/` (`lists/`, `blocklist.txt`, `exceptions.txt`).
 
 ## Limitations (honest list)
 - **DNS-over-HTTPS bypass:** apps that hard-code their own resolver (some browsers' Secure DNS,
   Electron apps, some games) skip the OS resolver entirely. Turn off browser Secure DNS, or use
   these lists in the browser extension as well. Truly intercepting DoH needs a proxy + installed
-  root CA — out of scope here.
+  root CA: out of scope here.
 - **Domain-level only:** in-page cosmetic hiding, YouTube in-video ads and path-specific rules
   are browser-extension territory; keep uBlock Origin installed for that layer.
 - IP-literal connections (no hostname) can't be filtered by DNS/hosts.
 
+## Made with kindness
+
+This little app was made by people who got tired of ads and trackers following them into
+every app they opened. It runs locally on your own machine, it asks for no account, it
+sends no telemetry of its own, and it tries to leave things exactly as it found them when
+you switch it off. If it makes your computer a little quieter and calmer, it has done its
+job. Thank you for stopping by. We hope it helps.
+
 ## Credits & licences
 Filter data: uBlock Origin/uAssets, EasyList, EasyPrivacy, Peter Lowe's Ad server list
 (see each source's own licence). Vendored repos keep their licences (`vendor/*/LICENSE*`).
-This glue code is GPL-3.0-or-later. No telemetry — the only network traffic is fetching the
+This glue code is GPL-3.0-or-later. No telemetry: the only network traffic is fetching the
 public filter lists and forwarding your normal DNS queries upstream.

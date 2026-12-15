@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.github.abutauskas.ublockos</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>uBlock OS</name>
+  <summary>Block ads and trackers for every app on this computer</summary>
+  <description>
+    <p>It's a fork of UBlock Origin, extended beyond the browser to the whole operating system.</p>
+    <p>uBlock OS is a small local DNS sinkhole (plus hosts mode) for Windows, macOS and Linux,
+    built on UBlock Origin's filter lists. It runs locally, needs no account and sends no
+    telemetry of its own. Made with kindness, in the open.</p>
+  </description>
+  <launchable type="desktop-id">com.github.abutauskas.ublockos.desktop</launchable>
+  <developer id="com.github.abutauskas">
+    <name>uBlock OS contributors</name>
+  </developer>
+  <url type="homepage">https://github.com/abutauskas/ublock-os</url>
+  <url type="bugtracker">https://github.com/abutauskas/ublock-os/issues</url>
+  <categories>
+    <category>Network</category>
+    <category>Utility</category>
+    <category>System</category>
+  </categories>
+  <keywords>
+    <keyword>adblock</keyword>
+    <keyword>privacy</keyword>
+    <keyword>dns</keyword>
+    <keyword>ublock</keyword>
+  </keywords>
+  <releases>
+    <release version="1.0.0" date="2026-12-15">
+      <description>
+        <p>First release: Rust and Python editions, Linux .deb package, macOS app bundle,
+        Windows installer script, and source builds for every platform.</p>
+      </description>
+    </release>
+  </releases>
+</component>

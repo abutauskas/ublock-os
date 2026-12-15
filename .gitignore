@@ -1,5 +1,6 @@
 rust/target/
 dist/
+dist-packages/
 __pycache__/
 *.pyc
 hosts.blocked

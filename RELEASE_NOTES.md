@@ -1,23 +1,34 @@
-# uBlock OS v1.0.0 — first release
+# uBlock OS v1.0.0: first release
 
-**It's a fork of UBlock Origin, extended beyond the browser to the whole OS.**
+Hello, and thank you for trying uBlock OS.
 
-uBlock Origin only works inside a browser. uBlock OS takes its filter lists to the operating
-system level — a local DNS sinkhole (plus hosts-file mode) for Windows, macOS and Linux, so
-ads and trackers are blocked for browsers *and* every other app.
+**It's a fork of UBlock Origin**, extended beyond the browser to the whole operating
+system. UBlock Origin only works inside a browser. uBlock OS takes its filter lists to
+the system level: a local DNS sinkhole (plus hosts-file mode) for Windows, macOS and
+Linux, so ads and trackers are blocked for browsers and every other app.
+
+This release was made with kindness, in the open. No accounts, no sign-up, and the app
+sends no telemetry of its own: the only traffic is fetching the public filter lists and
+forwarding your normal DNS queries upstream.
 
 ## Downloads
-- `ublock-os-rust` — Linux x86_64 binary (497 KB, zero dependencies). macOS/Windows binaries are
-  built on your own machine in one command: `build-macos.sh` / `build-windows.bat` (Rust required),
-  or use the Python edition anywhere Python 3 exists.
-- `ublock-os.pyz` — Python edition (stdlib only, no pip installs): `python3 ublock-os.pyz compile`
-- `logo.svg` / `logo.png` — project artwork
+- `ublock-os-rust`: Linux x86_64 binary (497 KB, zero dependencies)
+- `ublock-os_1.0.0_amd64.deb`: Linux package (binary, desktop entry, icon, systemd unit)
+- `ublock-os.pyz`: Python edition (stdlib only, no pip installs): `python3 ublock-os.pyz compile`
+- `ublock-os-macos.zip`: macOS `.app` bundle (unzip, then open "uBlock OS.app")
+- `install-windows.ps1`: friendly Windows installer (PowerShell, normal user is fine)
+- `build-windows-exe.ps1`: builds the real Windows `.exe` on a Windows machine with Rust
+- `logo.svg` / `logo.png`: project artwork
+
+macOS and Windows native binaries are built on your own machine in one command with the
+included build scripts (`packaging/macos/build-app.sh`, `packaging/windows/build-exe.ps1`),
+because cross-compiling them from Linux honestly is not a thing.
 
 ## Highlights
-- **Rust edition:** 5.2 MiB RSS with 100k domains loaded, ~20 ms startup, 497 KB binary
-- **Python edition:** same blocklist, plus system-DNS switching (`apply-dns`/`restore-dns`) on all 3 OSes
-- 100,374 blocked domains from uBlock Origin's uAssets + EasyList + EasyPrivacy + Peter Lowe,
-  incl. targeted Roblox ad/telemetry endpoints (`ads.roblox.com`, `ecsv2.roblox.com`, …)
+- **Rust edition:** 5.2 MiB RSS with 100k domains loaded, about 20 ms startup, 497 KB binary
+- **Python edition:** same blocklist, plus system-DNS switching (`apply-dns`/`restore-dns`) on all three OSes
+- 100,374 blocked domains from UBlock Origin's uAssets + EasyList + EasyPrivacy + Peter Lowe,
+  including targeted Roblox ad and telemetry endpoints (`ads.roblox.com`, `ecsv2.roblox.com`, and friends)
 - Upstream UBlock Origin + uAssets included as git submodules (`git clone --recursive`)
 - Run-at-boot templates for systemd, launchd and Windows Task Scheduler in `packaging/`
 
@@ -30,7 +41,9 @@ sudo ./dist/ublock-os-rust run  # DNS sinkhole on 127.0.0.1:53
 sudo python3 osblocker.py apply-dns   # point the OS at it
 ```
 
-Unofficial community fork — not affiliated with the UBlock Origin project. GPL-3.0.
-See README.md for limitations (first-party in-app ads such as Roblox immersive ads and
-X promoted tweets are served over the apps' own infrastructure and can only be partially
-filtered at DNS level).
+Unofficial community fork, not affiliated with the UBlock Origin project. GPL-3.0.
+See README.md for limitations. In short: in-app ads served over an app's own
+infrastructure (Roblox immersive ads, X promoted tweets) can only be partially
+filtered at DNS level, because blocking their domains would block the apps themselves.
+
+Thank you for stopping by. We hope it helps.

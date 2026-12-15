@@ -1,0 +1,26 @@
+app-id: com.github.abutauskas.ublockos
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+command: ublock-os-rust
+finish-args:
+  - --share=network
+  - --socket=session-bus
+modules:
+  - name: ublock-os
+    buildsystem: simple
+    sources:
+      - type: file
+        path: ../../dist/ublock-os-rust
+      - type: file
+        path: ../linux/com.github.abutauskas.ublockos.desktop
+      - type: file
+        path: ../linux/com.github.abutauskas.ublockos.metainfo.xml
+      - type: file
+        path: ../../assets/logo.png
+        dest-filename: com.github.abutauskas.ublockos.png
+    build-commands:
+      - install -D -m0755 ublock-os-rust /app/bin/ublock-os-rust
+      - install -D -m0644 com.github.abutauskas.ublockos.desktop /app/share/applications/com.github.abutauskas.ublockos.desktop
+      - install -D -m0644 com.github.abutauskas.ublockos.metainfo.xml /app/share/metainfo/com.github.abutauskas.ublockos.metainfo.xml
+      - install -D -m0644 com.github.abutauskas.ublockos.png /app/share/icons/hicolor/512x512/apps/com.github.abutauskas.ublockos.png
