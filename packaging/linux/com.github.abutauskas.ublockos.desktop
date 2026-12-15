@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
-Version=1.0.0
+Version=1.0
 Name=uBlock OS
 Comment=Block ads and trackers for every app on this computer, made with kindness
 Exec=ublock-os-rust run
 Icon=com.github.abutauskas.ublockos
 Terminal=true
-Categories=Network;Utility;System;Settings;
+Categories=Network;Utility;
 Keywords=adblock;privacy;dns;ublock;tracker;
 StartupNotify=false
