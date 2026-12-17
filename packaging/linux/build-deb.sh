@@ -14,6 +14,7 @@ mkdir -p "$PKG/usr/bin" "$PKG/usr/lib/ublock-os" "$PKG/usr/lib/systemd/system" \
          "$PKG/DEBIAN"
 install -m755 "$BIN" "$PKG/usr/bin/ublock-os-rust"
 install -m644 "$ROOT/osblocker.py" "$PKG/usr/lib/ublock-os/osblocker.py"
+install -m644 "$ROOT/osblocker_gui.py" "$PKG/usr/lib/ublock-os/osblocker_gui.py"
 install -m644 "$ROOT/packaging/linux/com.github.abutauskas.ublockos.desktop" \
   "$PKG/usr/share/applications/com.github.abutauskas.ublockos.desktop"
 install -m644 "$ROOT/packaging/linux/com.github.abutauskas.ublockos.metainfo.xml" \
@@ -23,6 +24,7 @@ install -m644 "$ROOT/assets/logo.png" \
 install -m644 "$ROOT/packaging/ublock-os.service" "$PKG/usr/lib/systemd/system/ublock-os.service"
 install -m644 "$ROOT/README.md" "$PKG/usr/share/doc/ublock-os/README.md"
 install -m644 "$ROOT/LICENSE" "$PKG/usr/share/doc/ublock-os/copyright"
+install -m644 "$ROOT/osblocker_gui.py" "$PKG/usr/share/doc/ublock-os/" 2>/dev/null || true
 cat > "$PKG/DEBIAN/control" <<'EOF'
 Package: ublock-os
 Version: 1.0.0
@@ -30,7 +32,7 @@ Section: net
 Priority: optional
 Architecture: amd64
 Maintainer: uBlock OS contributors <aras.butauskas@gmail.com>
-Depends: libc6 (>= 2.34), python3
+Depends: libc6 (>= 2.34), python3, python3-pyside6.qtwidgets
 Description: OS-wide ad and tracker blocker (a fork of UBlock Origin)
  It's a fork of UBlock Origin, extended beyond the browser to the whole
  operating system. A small local DNS sinkhole (plus hosts mode) built on

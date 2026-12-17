@@ -411,32 +411,40 @@ def forward_query(data, upstreams):
 
 class DNSHandler(BaseRequestHandler):
     def handle(self):
-        data, client = self.request
+        # self.request is (data_bytes, socket); self.client_address is (ip, port)
+        data = self.request[0]
         parsed = parse_question(data)
         if not parsed:
             return
         name, qtype, qclass, qend = parsed
         srv = self.server
+        client_ip = self.client_address[0]
         if qclass == 1 and is_blocked(name, srv.blocked, srv.exceptions):
             srv.stats.record(name, True)
-            print(f"[block] {name} (from {client[0]})", flush=True)
-            self.wfile.write(blocked_response(data, qtype, qend))
+            if srv.on_block:
+                try:
+                    srv.on_block(name, client_ip)
+                except Exception:
+                    pass
+            print(f"[block] {name} (from {client_ip})", flush=True)
+            self.request[1].sendto(blocked_response(data, qtype, qend), self.client_address)
             return
         srv.stats.record(name, False)
         resp = forward_query(data, srv.upstreams)
         if resp is None:
             resp = build_response(data, qtype, qend, rcode=2)  # SERVFAIL
-        self.wfile.write(resp)
+        self.request[1].sendto(resp, self.client_address)
 
 
 class DNSServer(ThreadingUDPServer):
     daemon_threads = True
     allow_reuse_address = True
 
-    def __init__(self, addr, blocked, exceptions, upstreams):
+    def __init__(self, addr, blocked, exceptions, upstreams, on_block=None):
         self.blocked = blocked
         self.exceptions = exceptions
         self.upstreams = upstreams
+        self.on_block = on_block  # optional callback(domain, client_ip)
         self.stats = DNSStats()
         super().__init__(addr, DNSHandler)
 
@@ -511,14 +519,17 @@ def is_admin():
     return os.geteuid() == 0
 
 
+def admin_hint():
+    if platform.system() == "Windows":
+        return "re-run from an elevated (Administrator) terminal"
+    return "re-run with sudo"
+
+
 def require_admin(what):
     if is_admin():
         return True
     print(f"ERROR: {what} needs administrator rights.")
-    if platform.system() == "Windows":
-        print("  Re-run from an elevated (Administrator) terminal.")
-    else:
-        print(f"  Re-run with: sudo {sys.argv[0]} ...")
+    print(f"  {admin_hint()}. Example: sudo {sys.argv[0]} ...")
     return False
 
 
@@ -720,76 +731,13 @@ def cmd_status(args):
 
 def cmd_gui(args):
     try:
-        import tkinter as tk
-        from tkinter import messagebox, scrolledtext
-    except ImportError:
-        print("Tkinter is not available in this Python build.")
-        print("Linux (Debian/Ubuntu): sudo apt install python3-tk")
-        print("Windows/macOS python.org builds include Tkinter by default.")
+        import osblocker_gui
+    except ImportError as e:
+        print("The GUI needs PySide6 (installed on KDE by default).")
+        print(f"Import error: {e}")
+        print("Linux (Debian/Ubuntu): sudo apt install python3-pyside6.qtwidgets")
         return 2
-
-    root = tk.Tk()
-    root.title(f"uBlock OS {VERSION} - OS-wide ad/tracker blocking")
-    root.geometry("680x460")
-    out = scrolledtext.ScrolledText(root, wrap="word")
-    out.pack(fill="both", expand=True, padx=8, pady=8)
-
-    def log(*a):
-        out.insert("end", " ".join(str(x) for x in a) + "\n")
-        out.update_idletasks()
-
-    state = {"server": None, "thread": None}
-
-    def do_compile():
-        log("Compiling lists (downloads EasyList/EasyPrivacy if not cached) ...")
-        blocked, exceptions, _ = compile_blocklist(do_fetch=True, verbose=False)
-        log(f"Done: {len(blocked)} blocked domains, {len(exceptions)} exceptions.")
-
-    def do_start():
-        if state["server"]:
-            log("Already running.")
-            return
-        blocked, exceptions = load_blocklist()
-        if blocked is None:
-            log("Compile the lists first.")
-            return
-
-        def serve():
-            try:
-                srv = DNSServer(("127.0.0.1", 53), blocked, exceptions, ["1.1.1.1", "8.8.8.8"])
-            except OSError as e:
-                root.after(0, lambda: log(f"Cannot bind port 53 ({e}). Run the app as administrator."))
-                return
-            state["server"] = srv
-            root.after(0, lambda: log("DNS sinkhole running on 127.0.0.1:53. "
-                                      "Now use 'Apply system DNS' (needs admin) or set DNS manually."))
-            srv.serve_forever(poll_interval=0.5)
-
-        state["thread"] = threading.Thread(target=serve, daemon=True)
-        state["thread"].start()
-
-    def do_stop():
-        srv = state.get("server")
-        if srv:
-            threading.Thread(target=srv.shutdown, daemon=True).start()
-            state["server"] = None
-            log("DNS sinkhole stopped.")
-
-    def do_hosts():
-        rc = cmd_install_hosts(argparse.Namespace(output=None))
-        log("Install-hosts finished with code", rc, "(admin rights required; see terminal output).")
-
-    bar = tk.Frame(root)
-    bar.pack(fill="x", padx=8, pady=(0, 8))
-    for label, fn in [("Compile lists", do_compile), ("Start DNS blocker", do_start),
-                      ("Stop", do_stop), ("Install into hosts file", do_hosts)]:
-        tk.Button(bar, text=label, command=fn).pack(side="left", padx=2)
-    blocked, exceptions = load_blocklist()
-    log(f"uBlock OS {VERSION}. Blocklist: {len(blocked) if blocked else 0} domains "
-        f"(Compile lists to build it from uBlock Origin / EasyList sources).")
-    log("Tip: binding port 53 needs administrator rights (sudo / elevated terminal).")
-    root.mainloop()
-    return 0
+    return osblocker_gui.main()
 
 
 def main(argv=None):
@@ -820,7 +768,7 @@ def main(argv=None):
     sp.add_argument("domains", nargs="+")
 
     sub.add_parser("status", help="show blocklist/host/admin status")
-    sub.add_parser("gui", help="open a small desktop window (needs Tkinter)")
+    sub.add_parser("gui", help="open the graphical interface (needs PySide6)")
 
     args = p.parse_args(argv)
     if args.version and not args.cmd:
