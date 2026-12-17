@@ -2,7 +2,7 @@
 name = "ublock-os-rust"
 version = "1.0.0"
 edition = "2021"
-description = "OS-wide ad/tracker blocker using uBlock Origin filter lists (DNS sinkhole + hosts mode) with a Rust web GUI."
+description = "OS-wide ad/tracker blocker using uBlock Origin filter lists (DNS sinkhole + hosts mode) with a Rust GUI."
 license = "GPL-3.0-or-later"
 
 [lib]
@@ -13,14 +13,20 @@ path = "src/lib.rs"
 name = "ublock-os-rust"
 path = "src/main.rs"
 
+# Native desktop GUI window (egui). Requires GUI dev libraries to compile.
 [[bin]]
 name = "ublock-os-gui"
-path = "src/gui.rs"
+path = "src/native_gui.rs"
+required-features = ["gui"]
+
+# Web dashboard served over local HTTP, opened in your browser. No GUI dev libs needed.
+[[bin]]
+name = "ublock-os-web-gui"
+path = "src/web_gui.rs"
 
 # Tuned for a small, fast-starting binary. No external crates at all for the
 # CLI: fetching (only when lists are not cached) shells out to curl, which
-# ships with Windows 10+, macOS and every mainstream Linux. The GUI is also
-# stdlib-only (a local HTTP dashboard opened in the browser).
+# ships with Windows 10+, macOS and every mainstream Linux.
 [profile.release]
 opt-level = 3
 lto = true
@@ -29,3 +35,9 @@ strip = "symbols"
 panic = "abort"
 
 [dependencies]
+# Native GUI only (optional so the CLI and web GUI stay dependency-free).
+eframe = { version = "0.29", optional = true, default-features = true }
+
+[features]
+default = []
+gui = ["dep:eframe"]

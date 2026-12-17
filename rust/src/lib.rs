@@ -673,10 +673,10 @@ pub fn is_admin() -> bool {
 }
 
 /// If not running as admin, relaunch the current binary with elevated
-/// privileges and exit. On Linux this uses pkexec (graphical password
-/// dialog) with sudo as a terminal fallback. On macOS it uses osascript
-/// for a native macOS admin dialog. On Windows, UAC is handled by the
-/// executable manifest / installer.
+/// privileges and exit. On Linux this uses sudo for a single terminal
+/// password prompt. On macOS it uses osascript for a native macOS admin
+/// dialog. On Windows, UAC is handled by the executable manifest /
+/// installer.
 ///
 /// Pass --no-admin to skip elevation and run unprivileged (port 5353 only).
 ///
@@ -703,12 +703,13 @@ pub fn elevate_if_needed() -> bool {
     };
 
     if cfg!(target_os = "linux") {
-        // pkexec shows a graphical password dialog on desktop Linux.
-        if Command::new("pkexec").arg(&exe).arg("--elevated").spawn().is_ok() {
-            return false;
-        }
-        // sudo falls back to a terminal password prompt.
-        if Command::new("sudo").arg(&exe).arg("--elevated").spawn().is_ok() {
+        // Single sudo password prompt for administrator rights.
+        if Command::new("sudo")
+            .arg(&exe)
+            .arg("--elevated")
+            .spawn()
+            .is_ok()
+        {
             return false;
         }
     } else if cfg!(target_os = "macos") {
