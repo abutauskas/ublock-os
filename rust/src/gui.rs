@@ -760,6 +760,14 @@ fn open_browser(url: &str) {
 }
 
 fn main() {
+    // Request administrator rights on launch so the blocker can bind port 53
+    // and change system DNS. On Linux this shows a pkexec/sudo password dialog;
+    // on macOS a native osascript dialog; on Windows UAC is handled by the
+    // installer/exe manifest.
+    if !elevate_if_needed() {
+        return; // elevated process takes over
+    }
+
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut web_port = WEB_PORT_DEFAULT;
     let mut dns_port = DNS_PORT_DEFAULT;

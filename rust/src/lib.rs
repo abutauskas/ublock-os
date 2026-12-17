@@ -661,6 +661,80 @@ pub fn admin_hint() -> &'static str {
     }
 }
 
+/// True if the current process has administrator/root privileges.
+pub fn is_admin() -> bool {
+    if cfg!(target_os = "windows") {
+        // Windows: UAC elevation is handled at the executable level.
+        // We treat --elevated as the marker that elevation was requested.
+        std::env::args().any(|a| a == "--elevated")
+    } else {
+        std::process::id() == 0
+    }
+}
+
+/// If not running as admin, relaunch the current binary with elevated
+/// privileges and exit. On Linux this uses pkexec (graphical password
+/// dialog) with sudo as a terminal fallback. On macOS it uses osascript
+/// for a native macOS admin dialog. On Windows, UAC is handled by the
+/// executable manifest / installer.
+///
+/// Pass --no-admin to skip elevation and run unprivileged (port 5353 only).
+///
+/// Returns false if the current process should exit (elevation was
+/// requested and a new process will take over). Returns true if the
+/// current process should continue (already admin, elevation skipped,
+/// or elevation unavailable).
+pub fn elevate_if_needed() -> bool {
+    // User explicitly opted out of elevation.
+    if std::env::args().any(|a| a == "--no-admin") {
+        return true;
+    }
+    if is_admin() {
+        return true;
+    }
+    // Prevent infinite loops: if --elevated was already passed, proceed anyway.
+    if std::env::args().any(|a| a == "--elevated") {
+        return true;
+    }
+
+    let exe = match std::env::current_exe() {
+        Ok(e) => e,
+        Err(_) => return true,
+    };
+
+    if cfg!(target_os = "linux") {
+        // pkexec shows a graphical password dialog on desktop Linux.
+        if Command::new("pkexec").arg(&exe).arg("--elevated").spawn().is_ok() {
+            return false;
+        }
+        // sudo falls back to a terminal password prompt.
+        if Command::new("sudo").arg(&exe).arg("--elevated").spawn().is_ok() {
+            return false;
+        }
+    } else if cfg!(target_os = "macos") {
+        // osascript shows a native macOS administrator dialog.
+        let exe_str = exe.to_string_lossy();
+        let script = format!(
+            "do shell script \"{} --elevated\" with administrator privileges",
+            exe_str
+        );
+        if Command::new("osascript")
+            .arg("-e")
+            .arg(&script)
+            .spawn()
+            .is_ok()
+        {
+            return false;
+        }
+    }
+
+    eprintln!(
+        "WARNING: Could not obtain administrator rights. Port 53 and system DNS changes require admin."
+    );
+    eprintln!("  The blocker will run on port 5353 without admin. Use --no-admin to skip this prompt.");
+    true
+}
+
 /// Apply the OS DNS to point at 127.0.0.1 so the sinkhole sees all traffic.
 /// Best-effort per-platform. Returns an error message on failure.
 pub fn apply_dns() -> Result<(), String> {

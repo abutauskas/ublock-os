@@ -110,7 +110,19 @@ fn run_cmd(args: &[String]) -> i32 {
 }
 
 fn real_main() -> i32 {
-    let args: Vec<String> = env::args().skip(1).collect();
+    // Request administrator rights on launch so the blocker can bind port 53
+    // and change system DNS. On Linux this shows a pkexec/sudo password dialog;
+    // on macOS a native osascript dialog; on Windows UAC is handled by the
+    // installer/exe manifest.
+    if !elevate_if_needed() {
+        return 0; // elevated process takes over
+    }
+
+    // Filter out --elevated and --no-admin so they aren't mistaken for subcommands.
+    let args: Vec<String> = env::args()
+        .skip(1)
+        .filter(|a| a != "--elevated" && a != "--no-admin")
+        .collect();
     if args.is_empty() || has_flag(&args, "--help") || has_flag(&args, "-h") || args[0] == "help" {
         print_help();
         return 0;
