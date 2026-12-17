@@ -17,7 +17,7 @@ use ublock_os_rust::*;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const WEB_PORT_DEFAULT: u16 = 34567;
-const DNS_PORT_DEFAULT: u16 = 53;
+const DNS_PORT_DEFAULT: u16 = 5353; // unprivileged port - no admin needed
 
 struct GuiState {
     dns: DnsService,
@@ -172,6 +172,13 @@ fn render_html(state: &GuiState) -> String {
   .result {{ font-weight: 700; margin-left: 8px; }}
   .result.blocked {{ color: #f48771; }}
   .result.allowed {{ color: #4caf50; }}
+  code {{ background: #24242a; color: #568ff4; padding: 1px 4px; border-radius: 3px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }}
+  .manual-hint {{
+    margin-top: 8px; padding: 8px 10px; background: #24242a; border: 1px dashed #3a3a46;
+    border-radius: 6px; font-size: 11px; color: #7a7a82;
+  }}
+  .manual-hint strong {{ color: #aaaab4; }}
+  .manual-hint code {{ color: #568ff4; }}
   .battery {{ font-size: 11px; color: #7a7a82; margin-bottom: 8px; }}
   footer {{ font-size: 10px; color: #7a7a82; margin-top: 14px; padding-top: 10px; border-top: 1px solid #3a3a46; }}
   .toast {{ position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: #2f2f3b; border: 1px solid #3a3a46; color: #aaaab4; padding: 8px 14px; border-radius: 6px; font-size: 12px; pointer-events: none; opacity: 0; transition: opacity 0.3s; z-index: 50; }}
@@ -230,6 +237,14 @@ fn render_html(state: &GuiState) -> String {
         <input type="text" id="dnsPort" value="{{DNS_PORT}}" style="width:44px;" onchange="setPort(this.value)">
       </span>
     </span>
+  </div>
+
+  <div class="manual-hint">
+    <strong>No admin?</strong> This blocker runs on port {{DNS_PORT}}. To block everywhere,
+    set your computer's DNS to <code>127.0.0.1:{{DNS_PORT}}</code> in your network settings
+    (Windows: Network Connections &#8594; Properties &#8594; IPv4 &#8594; DNS servers;
+    macOS: System Settings &#8594; Network &#8594; DNS; Linux: your network manager).
+    Restore it to automatic any time.
   </div>
 
   <div class="controls">
