@@ -415,7 +415,7 @@ impl eframe::App for App {
                     if self.blocked_log.is_empty() {
                         ui.label(
                             egui::RichText::new(
-                                "No blocked queries yet — start the blocker and browse.",
+                                "No blocked queries yet - start the blocker and browse.",
                             )
                             .color(WHISPER)
                             .small(),
