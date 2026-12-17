@@ -30,7 +30,7 @@ EasyList, EasyPrivacy and Peter Lowe's list: the same default subscriptions uBlo
 | Startup (blocklist load) | **~20 ms** | ~260 ms |
 | Domain store | one byte arena + sorted `(offset,len)` index, no per-domain `String` | Python `set` of strings |
 | Best for | always-on service, low-power machines | quick use anywhere Python 3 exists; system-DNS switching helpers |
-| GUI | — (headless service) | **uBlock Origin-styled dark GUI** (`osblocker.py gui`) |
+| GUI | - (headless service) | **uBlock Origin-styled dark GUI** (`osblocker.py gui`) |
 
 Both produce a byte-identical compiled blocklist (verified): **100,370 blocked domains,
 145 genuine global exceptions**, e.g. `doubleclick.net`/`google-analytics.com` blocked,

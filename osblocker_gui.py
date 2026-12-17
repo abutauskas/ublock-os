@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-uBlock OS graphical interface — styled like the UBlock Origin extension popup.
+uBlock OS graphical interface - styled like the UBlock Origin extension popup.
 
 Dark theme copied from uBlock Origin's default.css / default.css theme vars:
   surface-1 #1b1b23 (bg), surface-2 #2f2f3b (panels), ink-1 #aaaa b4 (text),
@@ -249,7 +249,7 @@ class UBlockOSWindow(QMainWindow):
         root.addWidget(strip)
 
         # ---- battery row
-        self.battery_lbl = QLabel("Battery: —")
+        self.battery_lbl = QLabel("Battery: -")
         self.battery_lbl.setStyleSheet("color: #7a7a82; font-size: 11px;")
         root.addWidget(self.battery_lbl)
 
@@ -266,7 +266,7 @@ class UBlockOSWindow(QMainWindow):
         self.list_w.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         root.addWidget(self.list_w, 1)
 
-        empty = QLabel("No blocked queries yet — start the blocker and browse.")
+        empty = QLabel("No blocked queries yet - start the blocker and browse.")
         empty.setStyleSheet("color: #7a7a82; font-size: 12px;")
         empty.setAlignment(Qt.AlignCenter)
         self.list_w.addItem(QListWidgetItem())
@@ -420,7 +420,7 @@ class UBlockOSWindow(QMainWindow):
     def _refresh_status(self):
         blocked, exceptions = load_blocklist()
         if blocked is None:
-            self.blocked_lbl.setText("—")
+            self.blocked_lbl.setText("-")
             self.compiled_lbl.setText("Compile lists to build the blocker")
         else:
             self.blocked_lbl.setText(f"{len(blocked):,}")
@@ -458,14 +458,14 @@ class UBlockOSWindow(QMainWindow):
                 info = (cap, status, rate, energy)
                 break
         if not info:
-            self.battery_lbl.setText("Battery: —")
+            self.battery_lbl.setText("Battery: -")
             return
         cap, status, rate, energy = info
         if status == "Charging":
             txt = f"Battery: {cap}% (charging)"
         elif rate and rate > 0 and energy is not None:
             hours = energy / rate
-            txt = f"Battery: {cap}% — about {hours:.1f}h left ({rate:.2f} W)"
+            txt = f"Battery: {cap}% - about {hours:.1f}h left ({rate:.2f} W)"
         else:
             txt = f"Battery: {cap}% ({status.lower()})"
         self.battery_lbl.setText(txt)
@@ -571,7 +571,7 @@ class UBlockOSWindow(QMainWindow):
         self.blocked_history = [h for h in self.blocked_history if h[0] != domain]
         self.list_w.takeItem(self.list_w.row(item))
         if self.list_w.count() == 0:
-            empty = QLabel("No blocked queries yet — start the blocker and browse.")
+            empty = QLabel("No blocked queries yet - start the blocker and browse.")
             empty.setStyleSheet("color: #7a7a82; font-size: 12px;")
             empty.setAlignment(Qt.AlignCenter)
             self.list_w.addItem(QListWidgetItem())
