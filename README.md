@@ -30,6 +30,7 @@ EasyList, EasyPrivacy and Peter Lowe's list: the same default subscriptions uBlo
 | Startup (blocklist load) | **~20 ms** | ~260 ms |
 | Domain store | one byte arena + sorted `(offset,len)` index, no per-domain `String` | Python `set` of strings |
 | Best for | always-on service, low-power machines | quick use anywhere Python 3 exists; system-DNS switching helpers |
+| GUI | — (headless service) | **uBlock Origin-styled dark GUI** (`osblocker.py gui`) |
 
 Both produce a byte-identical compiled blocklist (verified): **100,370 blocked domains,
 145 genuine global exceptions**, e.g. `doubleclick.net`/`google-analytics.com` blocked,
@@ -69,8 +70,9 @@ python3 osblocker.py compile
 python3 osblocker.py run --port 5353     # unprivileged test
 sudo python3 osblocker.py run            # real thing on port 53
 python3 osblocker.py apply-dns           # point the OS at 127.0.0.1
+python3 osblocker.py gui                 # uBlock Origin-styled window
 python3 osblocker.py test doubleclick.net youtube.com
-python3 osblocker.py gui                 # small Tkinter window, where available
+python3 osblocker.py gui                 # uBlock Origin-styled PySide6 window
 ```
 
 ### Run at boot (so DNS point-and-stay works)

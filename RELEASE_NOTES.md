@@ -1,9 +1,9 @@
-# uBlock OS v1.0.0: first release
+# uBlock OS v1.2.0: uBlock Origin-styled GUI
 
 Hello, and thank you for trying uBlock OS.
 
 **It's a fork of UBlock Origin**, extended beyond the browser to the whole operating
-system. UBlock Origin only works inside a browser. uBlock OS takes its filter lists to
+system. uBlock Origin only works inside a browser. uBlock OS takes its filter lists to
 the system level: a local DNS sinkhole (plus hosts-file mode) for Windows, macOS and
 Linux, so ads and trackers are blocked for browsers and every other app.
 
@@ -11,11 +11,18 @@ This release was made with kindness, in the open. No accounts, no sign-up, and t
 sends no telemetry of its own: the only traffic is fetching the public filter lists and
 forwarding your normal DNS queries upstream.
 
+## What's new in v1.2.0
+- **uBlock Origin-styled GUI** (Python, PySide6): dark theme matching uBlock Origin's
+  default colors, big power toggle drawn like uBO's power button, blocked-domain
+  counter, recently blocked list with per-domain whitelist, system-DNS apply/restore,
+  hosts-file install/restore, battery readout.
+- Runs as `python3 osblocker.py gui` or from the desktop entry / macOS `.app`.
+
 ## Downloads
 - `ublock-os-rust`: Linux x86_64 binary (497 KB, zero dependencies)
-- `ublock-os_1.0.0_amd64.deb`: Linux package (binary, desktop entry, icon, systemd unit)
-- `ublock-os-1.0.0-1.x86_64.rpm`: Fedora/RHEL package, same contents
-- `ublock-os_1.0.0_x86_64.flatpak`: Flatpak bundle (`flatpak install --user ublock-os_1.0.0_x86_64.flatpak`)
+- `ublock-os_1.2.0_amd64.deb`: Linux package (binary, GUI, desktop entry, icon, systemd unit)
+- `ublock-os-1.2.0-1.x86_64.rpm`: Fedora/RHEL package, same contents
+- `ublock-os_1.2.0_x86_64.flatpak`: Flatpak bundle (`flatpak install --user ...`)
 - `ublock-os.pyz`: Python edition (stdlib only, no pip installs): `python3 ublock-os.pyz compile`
 - `ublock-os-macos.zip`: macOS `.app` bundle (unzip, then open "uBlock OS.app")
 - `install-windows.ps1`: friendly Windows installer (PowerShell, normal user is fine)
@@ -41,6 +48,7 @@ cd ublock-os
 ./dist/ublock-os-rust compile   # or build it: sh build-linux.sh
 sudo ./dist/ublock-os-rust run  # DNS sinkhole on 127.0.0.1:53
 sudo python3 osblocker.py apply-dns   # point the OS at it
+python3 osblocker.py gui          # open the extension-style window
 ```
 
 Unofficial community fork, not affiliated with the UBlock Origin project. GPL-3.0.

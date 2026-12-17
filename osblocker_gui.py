@@ -2,8 +2,12 @@
 """
 uBlock OS graphical interface — styled like the UBlock Origin extension popup.
 
-Dark theme, big power toggle, blocked-domain counter, recently blocked list,
-and the OS-level controls (system DNS, hosts file). Made with kindness.
+Dark theme copied from uBlock Origin's default.css / default.css theme vars:
+  surface-1 #1b1b23 (bg), surface-2 #2f2f3b (panels), ink-1 #aaaa b4 (text),
+  primary-60 #568ff4 (power ON ink), ubo-red #800000.
+
+Layout mirrors the uBO popup: header (logo, title, power toggle), stats strip,
+recently blocked list, bottom tool ribbon, whitelist row, kindness footer.
 """
 
 import sys
@@ -13,12 +17,12 @@ from datetime import datetime
 
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
-    QLabel, QPushButton, QLineEdit, QPlainTextEdit, QFrame,
-    QMessageBox, QSizePolicy, QListWidget, QListWidgetItem,
-    QCheckBox, QSpinBox,
+    QLabel, QPushButton, QLineEdit, QFrame, QSizePolicy, QListWidget,
+    QListWidgetItem, QCheckBox, QSpinBox,
 )
 from PySide6.QtCore import Qt, QThread, Signal, QTimer, QSize
-from PySide6.QtGui import QFont, QColor, QPalette, QPixmap, QCursor
+from PySide6.QtGui import (QFont, QColor, QPalette, QPixmap, QCursor,
+                           QPainter, QPainterPath, QPen)
 
 import osblocker
 from osblocker import (
@@ -27,23 +31,30 @@ from osblocker import (
     DNSServer, is_admin, admin_hint, hosts_path,
 )
 
-# ---------- palette (uBlock Origin dark style) ----------
-BG = "#1e1e1e"
-PANEL = "#2a2a2a"
-PANEL_2 = "#333333"
-BORDER = "#404040"
-TEXT = "#e0e0e0"
-MUTED = "#9e9e9e"
-RED = "#d32f2f"
-RED_HOVER = "#ef5350"
-RED_DIM = "#6b1f1f"
-GREEN = "#388e3c"
-GREEN_DIM = "#1b5e20"
-WHISPER = "#5c5c5c"
+# ---------- uBlock Origin dark theme colors ----------
+SURFACE_1 = QColor("#1b1b23")   # --surface-1  (bg)
+SURFACE_2 = QColor("#2f2f3b")   # --surface-2  (panels / inputs)
+SURFACE_3 = QColor("#454555")   # --surface-3
+INK_1 = QColor("#aaaab4")       # --ink-1
+INK_2 = QColor("#8c8c96")       # --ink-2  (87% of ink-rgb)
+INK_3 = QColor("#6a6a72")       # --ink-3  (60%)
+INK_4 = QColor("#54545c")       # --ink-4  (38%)
+PRIMARY_60 = QColor("#568ff4")  # --popup-power-ink-rgb (dark theme)
+UBO_RED = QColor("#800000")     # --ubo-red
+RED_HOVER = QColor("#a02020")
+WHISPER = QColor("#7a7a82")
 
-
-def qcolor(hexstr):
-    return QColor(hexstr)
+# uBO power button SVG (Font Awesome power-off, inlined from uBlock Origin
+# css/popup-fenix.html).
+POWER_SVG = (
+    '<svg viewBox="0 0 1536 1664">'
+    '<defs>'
+    '<path id="power-off-path" d="m 1536,896 q 0,156 -61,298 -61,142 -164,245 -103,103 -245,164 -142,61 -298,61 -156,0 -298,-61 Q 328,1542 225,1439 122,1336 61,1194 0,1052 0,896 0,714 80.5,553 161,392 307,283 q 43,-32 95.5,-25 52.5,7 83.5,50 32,42 24.5,94.5 Q 503,455 461,487 363,561 309.5,668 256,775 256,896 q 0,104 40.5,198.5 40.5,94.5 109.5,163.5 69,69 163.5,109.5 94.5,40.5 198.5,40.5 104,0 198.5,-40.5 Q 1061,1327 1130,1258 1199,1189 1239.5,1094.5 1280,1000 1280,896 1280,775 1226.5,668 1173,561 1075,487 1033,455 1025.5,402.5 1018,350 1050,308 q 31,-43 84,-50 53,-7 95,25 146,109 226.5,270 80.5,161 80.5,343 z m -640,-768 0,640 q 0,52 -38,90 -38,38 -90,38 -52,0 -90,-38 -38,-38 -38,-90 l 0,-640 q 0,-52 38,-90 38,-38 90,-38 52,0 90,38 38,38 38,90 z"/>'
+    '<clipPath id="power-off-clip"><use href="#power-off-path"/></clipPath>'
+    '</defs>'
+    '<use href="#power-off-path" clip-path="url(#power-off-clip)"/>'
+    '</svg>'
+)
 
 
 def log_line(text):
@@ -111,40 +122,39 @@ class DNSServerThread(QThread):
 
 
 class BlockedItem(QWidget):
-    """A single row in the recently-blocked list, uBO-logger style."""
+    """A single recently-blocked row, uBO firewall-list style."""
     def __init__(self, domain, time_str, client_ip):
         super().__init__()
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(8, 4, 8, 4)
+        lay.setContentsMargins(8, 3, 8, 3)
         lay.setSpacing(8)
 
-        self.domain = domain
-        self.client_ip = client_ip
-
         dot = QLabel("●")
-        dot.setStyleSheet(f"color: {RED}; font-size: 10px;")
-        dot.setFixedWidth(12)
+        dot.setStyleSheet("color: #800000; font-size: 11px;")
+        dot.setFixedWidth(10)
 
         self.dom_lbl = QLabel(domain)
-        self.dom_lbl.setStyleSheet(f"color: {TEXT}; font-size: 13px; font-family: 'Consolas','monospace';")
+        self.dom_lbl.setStyleSheet(
+            "color: #aaaab4; font-size: 13px; font-family: 'Consolas','monospace';")
         self.dom_lbl.setWordWrap(False)
 
         self.time_lbl = QLabel(time_str)
-        self.time_lbl.setStyleSheet(f"color: {WHISPER}; font-size: 11px; font-family: 'Consolas','monospace';")
-        self.time_lbl.setFixedWidth(60)
+        self.time_lbl.setStyleSheet(
+            "color: #54545c; font-size: 11px; font-family: 'Consolas','monospace';")
+        self.time_lbl.setFixedWidth(56)
 
         self.client_lbl = QLabel(client_ip)
-        self.client_lbl.setStyleSheet(f"color: {WHISPER}; font-size: 11px; font-family: 'Consolas','monospace';")
-        self.client_lbl.setFixedWidth(80)
+        self.client_lbl.setStyleSheet(
+            "color: #54545c; font-size: 11px; font-family: 'Consolas','monospace';")
+        self.client_lbl.setFixedWidth(72)
 
         self.del_btn = QPushButton("×")
-        self.del_btn.setFixedSize(24, 24)
+        self.del_btn.setFixedSize(20, 20)
         self.del_btn.setCursor(QCursor(Qt.PointingHandCursor))
         self.del_btn.setStyleSheet(
-            f"QPushButton {{ background: transparent; color: {MUTED}; "
-            f"border: none; font-size: 16px; padding: 0; }}"
-            f"QPushButton:hover {{ color: {RED_HOVER}; }}"
-        )
+            "QPushButton { background: transparent; color: #54545c; "
+            "border: none; font-size: 16px; padding: 0; }"
+            "QPushButton:hover { color: #a02020; }")
 
         lay.addWidget(dot)
         lay.addWidget(self.dom_lbl, 1)
@@ -153,8 +163,7 @@ class BlockedItem(QWidget):
         lay.addWidget(self.del_btn)
 
     def mousePressEvent(self, event):
-        # clicking the row copies the domain
-        QApplication.clipboard().setText(self.domain)
+        QApplication.clipboard().setText(self.dom_lbl.text())
         super().mousePressEvent(event)
 
 
@@ -162,11 +171,11 @@ class UBlockOSWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("uBlock OS")
-        self.setMinimumSize(640, 560)
-        self.setWindowFlags(Qt.Window)
+        self.setMinimumSize(420, 560)
+        self.resize(460, 640)
         self.dns_thread = None
         self.task_thread = None
-        self.blocked_history = []   # list of (domain, time, client)
+        self.blocked_history = []
         self._build_ui()
         self._refresh_status()
         self._refresh_battery()
@@ -179,65 +188,60 @@ class UBlockOSWindow(QMainWindow):
         central = QWidget()
         self.setCentralWidget(central)
         root = QVBoxLayout(central)
-        root.setContentsMargins(16, 14, 16, 14)
-        root.setSpacing(12)
+        root.setContentsMargins(14, 12, 14, 12)
+        root.setSpacing(10)
 
-        # ---- header bar: logo + title + power button
+        # ---- header: logo + title + power toggle (uBO sticky header style)
         head = QHBoxLayout()
         head.setContentsMargins(0, 0, 0, 0)
-        head.setSpacing(12)
+        head.setSpacing(10)
 
         logo = QLabel()
         logo_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                  "assets", "logo.png")
         if os.path.isfile(logo_path):
-            pix = QPixmap(logo_path).scaled(28, 28, Qt.KeepAspectRatio,
-                                            Qt.SmoothTransformation)
-            logo.setPixmap(pix)
+            logo.setPixmap(QPixmap(logo_path).scaled(28, 28,
+                                                     Qt.KeepAspectRatio,
+                                                     Qt.SmoothTransformation))
         logo.setFixedSize(32, 32)
         head.addWidget(logo)
 
         title = QLabel("uBlock OS")
-        title.setStyleSheet("color:#e0e0e0; font-size: 16px; font-weight: 700;")
+        title.setStyleSheet("color:#aaaab4; font-size: 17px; font-weight: 700;")
         head.addWidget(title)
         head.addSpacing(4)
         sub = QLabel("It's a fork of UBlock Origin")
-        sub.setStyleSheet(f"color: {MUTED}; font-size: 11px;")
+        sub.setStyleSheet("color: #7a7a82; font-size: 11px;")
         head.addWidget(sub)
         head.addStretch()
 
-        self.power_btn = QPushButton("OFF")
+        self.power_btn = QPushButton()
         self.power_btn.setCheckable(True)
-        self.power_btn.setFixedSize(52, 26)
+        self.power_btn.setFixedSize(44, 44)
         self.power_btn.setCursor(QCursor(Qt.PointingHandCursor))
         self.power_btn.setStyleSheet(
-            f"QPushButton {{ background: {RED_DIM}; color: {WHISPER}; "
-            f"border: 1px solid {BORDER}; border-radius: 13px; "
-            f"font-size: 11px; font-weight: 700; letter-spacing: 0.5px; }}"
-            f"QPushButton:checked {{ background: {RED}; color: #fff; "
-            f"border-color: {RED_HOVER}; }}"
-            f"QPushButton:checked:hover {{ background: {RED_HOVER}; }}"
-            f"QPushButton:!checked:hover {{ background: {RED_DIM}; "
-            f"border-color: {WHISPER}; }}"
+            "QPushButton { background: transparent; border: none; padding: 0; }"
         )
+        self._set_power_icon(False)
         self.power_btn.toggled.connect(self._on_power_toggled)
         head.addWidget(self.power_btn)
         root.addLayout(head)
 
-        # ---- stat strip: big blocked counter
+        # ---- stats strip (uBO basicStats)
         strip = QFrame()
-        strip.setStyleSheet(f"background:{PANEL}; border:1px solid {BORDER}; border-radius:10px;")
+        strip.setStyleSheet(
+            f"background:#2f2f3b; border:1px solid #3a3a46; border-radius:8px;")
         strip_l = QHBoxLayout(strip)
-        strip_l.setContentsMargins(16, 12, 16, 12)
+        strip_l.setContentsMargins(12, 8, 12, 8)
         self.blocked_lbl = QLabel("0")
-        self.blocked_lbl.setStyleSheet("color:#fff; font-size: 30px; font-weight: 800;")
+        self.blocked_lbl.setStyleSheet("color:#fff; font-size: 22px; font-weight: 800;")
         self.blocked_lbl.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         info = QVBoxLayout()
         info.setSpacing(2)
-        self.blocked_sub = QLabel("domains blocked (total in lists)")
-        self.blocked_sub.setStyleSheet(f"color: {MUTED}; font-size: 11px;")
-        self.compiled_lbl = QLabel("Lists not compiled")
-        self.compiled_lbl.setStyleSheet(f"color: {MUTED}; font-size: 11px;")
+        self.blocked_sub = QLabel("domains in blocklist")
+        self.blocked_sub.setStyleSheet("color: #7a7a82; font-size: 11px;")
+        self.compiled_lbl = QLabel("Compile lists to build the blocker")
+        self.compiled_lbl.setStyleSheet("color: #7a7a82; font-size: 11px;")
         info.addWidget(self.blocked_sub)
         info.addWidget(self.compiled_lbl)
         strip_l.addWidget(self.blocked_lbl)
@@ -246,29 +250,28 @@ class UBlockOSWindow(QMainWindow):
         strip_l.addStretch()
         self.update_btn = QPushButton("Update lists")
         self.update_btn.setCursor(QCursor(Qt.PointingHandCursor))
-        self.update_btn.setFixedHeight(26)
+        self.update_btn.setFixedHeight(24)
         self.update_btn.setStyleSheet(
-            f"QPushButton {{ background: transparent; color: {WHISPER}; "
-            f"border: 1px solid {BORDER}; border-radius: 6px; font-size: 11px; "
-            f"padding: 0 10px; }}"
-            f"QPushButton:hover {{ background: {PANEL_2}; border-color: {WHISPER}; }}"
-        )
+            "QPushButton { background: transparent; color: #aaaab4; "
+            "border: 1px solid #3a3a46; border-radius: 6px; font-size: 11px; "
+            "padding: 0 10px; }"
+            "QPushButton:hover { background: #3a3a46; border-color: #aaaab4; }")
         self.update_btn.clicked.connect(self._do_compile)
         strip_l.addWidget(self.update_btn)
         root.addWidget(strip)
 
         # ---- battery row
         self.battery_lbl = QLabel("Battery: —")
-        self.battery_lbl.setStyleSheet(f"color: {WHISPER}; font-size: 11px;")
+        self.battery_lbl.setStyleSheet("color: #7a7a82; font-size: 11px;")
         root.addWidget(self.battery_lbl)
 
         # ---- recently blocked list
         root.addWidget(self._section_label("Recently blocked"))
         self.list_w = QListWidget()
         self.list_w.setStyleSheet(
-            f"QListWidget {{ background: {PANEL}; border: 1px solid {BORDER}; "
-            f"border-radius: 8px; outline: none; }}"
-            f"QListWidget::item {{ border: none; padding: 0; }}"
+            "QListWidget { background: #1b1b23; border: none; "
+            "border-radius: 8px; outline: none; }"
+            "QListWidget::item { border: none; padding: 0; }"
         )
         self.list_w.setAlternatingRowColors(False)
         self.list_w.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
@@ -276,49 +279,46 @@ class UBlockOSWindow(QMainWindow):
         root.addWidget(self.list_w, 1)
 
         empty = QLabel("No blocked queries yet — start the blocker and browse.")
-        empty.setStyleSheet(f"color: {WHISPER}; font-size: 12px;")
+        empty.setStyleSheet("color: #7a7a82; font-size: 12px;")
         empty.setAlignment(Qt.AlignCenter)
         self.list_w.addItem(QListWidgetItem())
         self.list_w.setItemWidget(self.list_w.item(0), empty)
 
-        # ---- bottom controls
+        # ---- bottom controls ribbon (uBO toolRibbon style)
         bottom = QHBoxLayout()
-        bottom.setSpacing(10)
+        bottom.setSpacing(8)
 
         self.dns_btn = QPushButton("Apply system DNS")
         self.dns_btn.setCursor(QCursor(Qt.PointingHandCursor))
-        self.dns_btn.setFixedHeight(32)
+        self.dns_btn.setFixedHeight(30)
         self.dns_btn.setStyleSheet(
-            f"QPushButton {{ background: {PANEL_2}; color: {TEXT}; "
-            f"border: 1px solid {BORDER}; border-radius: 6px; font-size: 12px; "
-            f"padding: 0 14px; }}"
-            f"QPushButton:hover {{ background: {PANEL}; border-color: {WHISPER}; }}"
-            f"QPushButton:disabled {{ color: {WHISPER}; border-color: #333333; }}"
-        )
+            "QPushButton { background: #2f2f3b; color: #aaaab4; "
+            "border: 1px solid #3a3a46; border-radius: 6px; font-size: 12px; "
+            "padding: 0 14px; }"
+            "QPushButton:hover { background: #3a3a46; border-color: #aaaab4; }"
+            "QPushButton:disabled { color: #6a6a72; border-color: #2a2a30; }")
         self.dns_btn.clicked.connect(self._do_apply_dns)
 
         self.hosts_btn = QPushButton("Install hosts file")
         self.hosts_btn.setCursor(QCursor(Qt.PointingHandCursor))
-        self.hosts_btn.setFixedHeight(32)
+        self.hosts_btn.setFixedHeight(30)
         self.hosts_btn.setStyleSheet(
-            f"QPushButton {{ background: {PANEL_2}; color: {TEXT}; "
-            f"border: 1px solid {BORDER}; border-radius: 6px; font-size: 12px; "
-            f"padding: 0 14px; }}"
-            f"QPushButton:hover {{ background: {PANEL}; border-color: {WHISPER}; }}"
-            f"QPushButton:disabled {{ color: {WHISPER}; border-color: #333333; }}"
-        )
+            "QPushButton { background: #2f2f3b; color: #aaaab4; "
+            "border: 1px solid #3a3a46; border-radius: 6px; font-size: 12px; "
+            "padding: 0 14px; }"
+            "QPushButton:hover { background: #3a3a46; border-color: #aaaab4; }"
+            "QPushButton:disabled { color: #6a6a72; border-color: #2a2a30; }")
         self.hosts_btn.clicked.connect(self._do_install_hosts)
 
         self.restore_btn = QPushButton("Restore DNS")
         self.restore_btn.setCursor(QCursor(Qt.PointingHandCursor))
-        self.restore_btn.setFixedHeight(32)
+        self.restore_btn.setFixedHeight(30)
         self.restore_btn.setStyleSheet(
-            f"QPushButton {{ background: {PANEL_2}; color: {TEXT}; "
-            f"border: 1px solid {BORDER}; border-radius: 6px; font-size: 12px; "
-            f"padding: 0 14px; }}"
-            f"QPushButton:hover {{ background: {PANEL}; border-color: {WHISPER}; }}"
-            f"QPushButton:disabled {{ color: {WHISPER}; border-color: #333333; }}"
-        )
+            "QPushButton { background: #2f2f3b; color: #aaaab4; "
+            "border: 1px solid #3a3a46; border-radius: 6px; font-size: 12px; "
+            "padding: 0 14px; }"
+            "QPushButton:hover { background: #3a3a46; border-color: #aaaab4; }"
+            "QPushButton:disabled { color: #6a6a72; border-color: #2a2a30; }")
         self.restore_btn.clicked.connect(self._do_restore_dns)
 
         bottom.addWidget(self.dns_btn)
@@ -328,7 +328,7 @@ class UBlockOSWindow(QMainWindow):
 
         mode_row = QHBoxLayout()
         self.test_mode = QCheckBox("Test mode (port 5353, no admin)")
-        self.test_mode.setStyleSheet(f"color: {MUTED}; font-size: 11px;")
+        self.test_mode.setStyleSheet("color: #7a7a82; font-size: 11px;")
         self.test_mode.stateChanged.connect(
             lambda s: self.port_spin.setValue(5353 if s else 53))
         mode_row.addWidget(self.test_mode)
@@ -338,9 +338,8 @@ class UBlockOSWindow(QMainWindow):
         self.port_spin.setValue(53)
         self.port_spin.setFixedWidth(70)
         self.port_spin.setStyleSheet(
-            f"QSpinBox {{ background: {PANEL}; color: {TEXT}; border: 1px solid {BORDER}; "
-            f"border-radius: 4px; padding: 2px 6px; font-size: 11px; }}"
-        )
+            "QSpinBox { background: #2f2f3b; color: #aaaab4; border: 1px solid #3a3a46; "
+            "border-radius: 4px; padding: 2px 6px; font-size: 11px; }")
         mode_row.addWidget(QLabel("Port:"))
         mode_row.addWidget(self.port_spin)
         mode_row.addStretch()
@@ -352,20 +351,18 @@ class UBlockOSWindow(QMainWindow):
         wl_row = QHBoxLayout()
         self.wl_edit = QLineEdit()
         self.wl_edit.setPlaceholderText("example.com")
-        self.wl_edit.setFixedHeight(32)
+        self.wl_edit.setFixedHeight(30)
         self.wl_edit.setStyleSheet(
-            f"QLineEdit {{ background: {PANEL}; color: {TEXT}; border: 1px solid {BORDER}; "
-            f"border-radius: 6px; padding: 0 10px; font-size: 12px; }}"
-        )
+            "QLineEdit { background: #2f2f3b; color: #aaaab4; border: 1px solid #3a3a46; "
+            "border-radius: 6px; padding: 0 10px; font-size: 12px; }")
         self.wl_add = QPushButton("Whitelist")
         self.wl_add.setCursor(QCursor(Qt.PointingHandCursor))
-        self.wl_add.setFixedHeight(32)
+        self.wl_add.setFixedHeight(30)
         self.wl_add.setStyleSheet(
-            f"QPushButton {{ background: {PANEL_2}; color: {TEXT}; "
-            f"border: 1px solid {BORDER}; border-radius: 6px; font-size: 11px; "
-            f"padding: 0 14px; }}"
-            f"QPushButton:hover {{ background: {PANEL}; border-color: {WHISPER}; }}"
-        )
+            "QPushButton { background: #2f2f3b; color: #aaaab4; "
+            "border: 1px solid #3a3a46; border-radius: 6px; font-size: 11px; "
+            "padding: 0 14px; }"
+            "QPushButton:hover { background: #3a3a46; border-color: #aaaab4; }")
         self.wl_add.clicked.connect(self._do_whitelist)
         wl_row.addWidget(self.wl_edit, 1)
         wl_row.addWidget(self.wl_add)
@@ -376,38 +373,60 @@ class UBlockOSWindow(QMainWindow):
                       "In-app ads served over an app's own infrastructure "
                       "(e.g. Roblox immersive ads) can only be partially filtered here.")
         foot.setWordWrap(True)
-        foot.setStyleSheet(f"color: {WHISPER}; font-size: 10px; margin-top: 8px;")
+        foot.setStyleSheet("color: #7a7a82; font-size: 10px; margin-top: 8px;")
         root.addWidget(foot)
 
     @staticmethod
     def _section_label(text):
         lbl = QLabel(text.upper())
-        lbl.setStyleSheet(f"color: {WHISPER}; font-size: 10px; font-weight: 700; "
-                          f"letter-spacing: 0.6px; margin-top: 6px;")
+        lbl.setStyleSheet("color: #7a7a82; font-size: 10px; font-weight: 700; "
+                          "letter-spacing: 0.6px; margin-top: 6px;")
         return lbl
 
     def _style_app_dark(self, app):
         app.setStyle("Fusion")
         pal = QPalette()
-        pal.setColor(QPalette.Window, qcolor(BG))
-        pal.setColor(QPalette.WindowText, qcolor(TEXT))
-        pal.setColor(QPalette.Base, qcolor(PANEL))
-        pal.setColor(QPalette.AlternateBase, qcolor(PANEL_2))
-        pal.setColor(QPalette.Text, qcolor(TEXT))
-        pal.setColor(QPalette.Button, qcolor(PANEL_2))
-        pal.setColor(QPalette.ButtonText, qcolor(TEXT))
-        pal.setColor(QPalette.Highlight, qcolor(RED))
-        pal.setColor(QPalette.HighlightedText, qcolor("#fff"))
+        pal.setColor(QPalette.Window, SURFACE_1)
+        pal.setColor(QPalette.WindowText, INK_1)
+        pal.setColor(QPalette.Base, SURFACE_1)
+        pal.setColor(QPalette.AlternateBase, SURFACE_2)
+        pal.setColor(QPalette.Text, INK_1)
+        pal.setColor(QPalette.Button, SURFACE_2)
+        pal.setColor(QPalette.ButtonText, INK_1)
+        pal.setColor(QPalette.Highlight, PRIMARY_60)
+        pal.setColor(QPalette.HighlightedText, QColor("#fff"))
         app.setPalette(pal)
-        app.setStyleSheet(f"""
-            QMainWindow {{ background: {BG}; }}
-            QSpinBox {{ background: {PANEL}; color: {TEXT}; border: 1px solid {BORDER};
-                        border-radius: 4px; padding: 2px 6px; font-size: 11px; }}
-            QPlainTextEdit {{ background: {PANEL}; color: {TEXT}; border: 1px solid {BORDER};
-                              border-radius: 6px; }}
-            QCheckBox {{ color: {TEXT}; spacing: 8px; }}
-            QListWidget::item:selected {{ background: {PANEL_2}; }}
+        app.setStyleSheet("""
+            QMainWindow { background: #1b1b23; }
+            QSpinBox { background: #2f2f3b; color: #aaaab4; border: 1px solid #3a3a46;
+                       border-radius: 4px; padding: 2px 6px; font-size: 11px; }
+            QPlainTextEdit { background: #2f2f3b; color: #aaaab4; border: 1px solid #3a3a46;
+                             border-radius: 6px; }
+            QCheckBox { color: #aaaab4; spacing: 8px; }
+            QListWidget::item:selected { background: #2f2f3b; }
         """)
+
+    def _set_power_icon(self, on):
+        # Power symbol drawn with QPainterPath (uBlock Origin's power-off
+        # symbol: outer ring with a vertical line at top). No QtSvg needed.
+        size = 30
+        pix = QPixmap(size, size)
+        pix.fill(QColor(0, 0, 0, 0))
+        painter = QPainter(pix)
+        painter.setRenderHint(QPainter.Antialiasing)
+        color = PRIMARY_60 if on else INK_4
+        painter.setPen(QPen(color, 3.5, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        painter.setBrush(Qt.NoBrush)
+        cx, cy = size / 2, size / 2
+        r = 11.5
+        path = QPainterPath()
+        path.addEllipse(cx - r, cy - r, 2 * r, 2 * r)
+        path.moveTo(cx, cy - r + 2.5)
+        path.lineTo(cx, cy - r - 7)
+        painter.drawPath(path)
+        painter.end()
+        self.power_btn.setIcon(pix)
+        self.power_btn.setIconSize(QSize(size, size))
 
     # ---------------------------------------------------------------- status
     def _refresh_status(self):
@@ -420,7 +439,7 @@ class UBlockOSWindow(QMainWindow):
             self.compiled_lbl.setText(f"{len(blocked):,} blocked · {len(exceptions):,} exceptions")
         running = self.dns_thread is not None and self.dns_thread.isRunning()
         self.power_btn.setChecked(running)
-        self.power_btn.setText("ON" if running else "OFF")
+        self._set_power_icon(running)
         self.update_btn.setEnabled(self.task_thread is None)
 
     def _refresh_battery(self):
@@ -491,6 +510,9 @@ class UBlockOSWindow(QMainWindow):
         self._log(f"{label} failed: {error}")
         QMessageBox.warning(self, "Operation failed", error)
 
+    def _log(self, text):
+        print(log_line(text))
+
     def _on_power_toggled(self, checked):
         if checked:
             self._do_start()
@@ -503,6 +525,7 @@ class UBlockOSWindow(QMainWindow):
         port = self.port_spin.value()
         if port == 53 and not is_admin():
             self.power_btn.setChecked(False)
+            self._set_power_icon(False)
             QMessageBox.warning(
                 self, "Administrator rights needed",
                 f"Binding port {port} needs administrator rights.\n{admin_hint()}\n\n"
@@ -539,10 +562,10 @@ class UBlockOSWindow(QMainWindow):
         self._log(f"Blocker error: {error}")
         QMessageBox.warning(self, "Blocker error", error)
         self.power_btn.setChecked(False)
+        self._set_power_icon(False)
         self._refresh_status()
 
     def _add_list_row(self, domain, time_str, client):
-        # remove the empty placeholder if present
         if self.list_w.count() == 1:
             it0 = self.list_w.item(0)
             w = self.list_w.itemWidget(it0)
@@ -561,14 +584,10 @@ class UBlockOSWindow(QMainWindow):
         self.list_w.takeItem(self.list_w.row(item))
         if self.list_w.count() == 0:
             empty = QLabel("No blocked queries yet — start the blocker and browse.")
-            empty.setStyleSheet(f"color: {WHISPER}; font-size: 12px;")
+            empty.setStyleSheet("color: #7a7a82; font-size: 12px;")
             empty.setAlignment(Qt.AlignCenter)
             self.list_w.addItem(QListWidgetItem())
             self.list_w.setItemWidget(self.list_w.item(0), empty)
-
-    def _log(self, text):
-        # keep a small in-window log via the status line only; print too
-        print(log_line(text))
 
     def _do_compile(self):
         self._start_task(compile_blocklist, True)
@@ -597,9 +616,7 @@ class UBlockOSWindow(QMainWindow):
             QMessageBox.warning(self, "Compile first",
                                 "Compile the filter lists before whitelisting.")
             return
-        # add to exceptions (rewrites blocklist minus exceptions)
         custom = os.path.join(osblocker.user_dir(), "custom.txt")
-        # append exception line if not already there
         try:
             existing = open(custom, encoding="utf-8").read() if os.path.isfile(custom) else ""
         except OSError:
@@ -611,7 +628,6 @@ class UBlockOSWindow(QMainWindow):
         self.wl_edit.clear()
         self._log(f"Whitelisted {name}")
 
-    # ---------------------------------------------------------------- close
     def closeEvent(self, event):
         if self.dns_thread and self.dns_thread.isRunning():
             self.dns_thread.stop()
