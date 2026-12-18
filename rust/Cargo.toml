@@ -37,7 +37,8 @@ panic = "abort"
 [dependencies]
 # Native GUI only (optional so the CLI and web GUI stay dependency-free).
 eframe = { version = "0.29", optional = true, default-features = true }
+image = { version = "0.25", optional = true }
 
 [features]
 default = []
-gui = ["dep:eframe"]
+gui = ["dep:eframe", "dep:image"]

@@ -8,6 +8,7 @@
 //!   (needs GUI dev libraries: libgtk-3-dev, libxcb-*, libwayland-*, libegl*)
 
 use std::io::Write;
+use std::path::Path;
 use std::sync::Arc;
 
 use eframe::egui;
@@ -1003,6 +1004,40 @@ impl App {
 // ---------------------------------------------------------------------------
 // main
 // ---------------------------------------------------------------------------
+
+#[cfg(feature = "gui")]
+fn load_app_icon() -> Option<egui::IconData> {
+    use image::GenericImageView;
+    // Load our custom uBlock OS logo
+    let manifest_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let logo_path = manifest_dir.join("..").join("assets").join("logo.png");
+    
+    if !logo_path.exists() {
+        eprintln!("Icon file not found at: {}", logo_path.display());
+        return None;
+    }
+    
+    let img = match image::open(&logo_path) {
+        Ok(img) => img,
+        Err(e) => {
+            eprintln!("Warning: Could not load app icon from {}: {}", logo_path.display(), e);
+            return None;
+        }
+    };
+    
+    let rgba = img.to_rgba8();
+    let (width, height) = rgba.dimensions();
+    Some(egui::IconData {
+        rgba: rgba.into_raw(),
+        width,
+        height,
+    })
+}
+
+#[cfg(not(feature = "gui"))]
+fn load_app_icon() -> Option<egui::IconData> {
+    None
+}
 
 fn main() -> eframe::Result {
     // Request administrator rights on launch so the blocker can bind port 53
